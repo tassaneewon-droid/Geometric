@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometric Transformation M.2 - Pro Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f1f5f9; }
+        .sidebar-item.active { background-color: #eff6ff; color: #1d4ed8; border-right: 4px solid #1d4ed8; }
+        .canvas-container { background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px; }
+        canvas { cursor: crosshair; touch-action: none; }
+        @keyframes success-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .correct-anim { animation: success-pop 0.5s ease-out; }
+        .option-btn:hover { border-color: #3b82f6; background-color: #eff6ff; }
+        .progress-bar { transition: width 0.3s ease; }
+        
+        /* Game Effects */
+        .float-text {
+            position: absolute;
+            animation: floatUp 1s ease-out forwards;
+            pointer-events: none;
+            font-weight: bold;
+            font-size: 1.5rem;
+            z-index: 50;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- หน้าจอเข้าสู่ระบบ -->
+    <div id="login-screen" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl text-center">
+            <div class="text-6xl mb-6">📐</div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-2">บทเรียนการแปลงทางเรขาคณิต</h2>
+            <p class="text-slate-500 mb-8">ระบุชื่อเพื่อเริ่มต้นการผจญภัย</p>
+            <input type="text" id="username-input" placeholder="ชื่อเล่นของคุณ" class="w-full p-4 border-2 border-slate-100 rounded-2xl mb-4 focus:border-blue-500 outline-none text-center text-xl font-bold">
+            <button id="start-btn" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold hover:bg-blue-700 shadow-lg transition-all active:scale-95">เริ่มต้นบทเรียน</button>
+        </div>
+    </div>
+
+    <div class="flex min-h-screen">
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="hidden lg:flex flex-col w-72 bg-white border-r border-slate-200 sticky top-0 h-screen overflow-y-auto">
+            <div class="p-8 border-b">
+                <h1 class="text-2xl font-black text-blue-600 tracking-tight">GeoMath <span class="text-slate-400">PRO</span></h1>
+                <div id="user-profile" class="mt-6 flex items-center gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold" id="user-avatar">U</div>
+                    <div class="truncate">
+                        <p id="display-name" class="font-bold text-sm truncate">ผู้เยี่ยมชม</p>
+                        <p class="text-[10px] text-slate-400 font-mono">สถานะ: นักสำรวจพิกัด</p>
+                    </div>
+                </div>
+            </div>
+            <nav class="flex-1 p-4 space-y-1">
+                <button onclick="nav('home')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all" data-page="home">🏠 หน้าหลัก</button>
+                <div class="px-4 py-3 text-xs font-bold text-slate-400 uppercase mt-4">บทเรียน</div>
+                <button onclick="nav('translation')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl" data-page="translation">➡️ การเลื่อนขนาน</button>
+                <button onclick="nav('reflection')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl" data-page="reflection">↔️ การสะท้อน</button>
+                <button onclick="nav('rotation')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl" data-page="rotation">🔄 การหมุน</button>
+                <button onclick="nav('dilation')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl" data-page="dilation">🔍 การขยาย</button>
+                <div class="px-4 py-3 text-xs font-bold text-slate-400 uppercase mt-4">กิจกรรม & แบบทดสอบ</div>
+                <button onclick="nav('exercises')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl" data-page="exercises">📝 แบบฝึกหัดแยกบท</button>
+                <button onclick="nav('quiz')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl" data-page="quiz">🎯 แบบทดสอบรวม</button>
+                <button onclick="nav('game')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl" data-page="game">🎮 เกมล่าพิกัด</button>
+                <button onclick="nav('dashboard')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-xl" data-page="dashboard">📊 สรุปผลปัจจุบัน</button>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-x-hidden pb-20 lg:pb-0">
+            <!-- Mobile Header -->
+            <header class="lg:hidden bg-white border-b p-4 flex justify-between items-center sticky top-0 z-40">
+                <span class="font-bold text-blue-600">GeoMath M.2</span>
+                <button onclick="toggleSidebar()" class="p-2 bg-slate-100 rounded-lg">เมนู</button>
+            </header>
+
+            <div class="max-w-6xl mx-auto p-4 lg:p-10">
+                
+                <!-- Home Page -->
+                <section id="page-home" class="page-content block space-y-8">
+                    <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-[2.5rem] p-10 text-white shadow-2xl relative overflow-hidden">
+                        <div class="relative z-10">
+                            <h2 class="text-4xl lg:text-5xl font-black mb-4">เก่งเรขาคณิต<br>ด้วยความเข้าใจ</h2>
+                            <p class="text-blue-100 text-lg mb-8 max-w-md">เริ่มต้นสำรวจโลกแห่งการแปลงทางเรขาคณิตผ่านเครื่องมือจำลองที่ตอบโต้ได้จริง</p>
+                            <button onclick="nav('translation')" class="bg-white text-blue-700 px-8 py-4 rounded-2xl font-bold shadow-xl hover:bg-blue-50 transition-all">เริ่มเรียนบทที่ 1</button>
+                        </div>
+                        <div class="absolute right-[-10%] bottom-[-10%] text-[15rem] opacity-10 pointer-events-none select-none">📐</div>
+                    </div>
+
+                    <!-- Learning Objectives Section -->
+                    <div class="bg-white p-8 lg:p-12 rounded-[2.5rem] shadow-sm border border-slate-200">
+                        <div class="flex items-center gap-4 mb-8">
+                            <div class="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center text-2xl">🎯</div>
+                            <h3 class="text-2xl font-bold">เป้าหมายการผจญภัย (จุดประสงค์การเรียนรู้)</h3>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="flex gap-4 p-4 rounded-2xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
+                                <div class="text-blue-500 font-bold text-xl">01</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800">เข้าใจสมบัติของการแปลง</h4>
+                                    <p class="text-sm text-slate-500 leading-relaxed">บอกความหมายและสมบัติของการเลื่อนขนาน การสะท้อน การหมุน และการขยายได้อย่างถูกต้อง</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4 p-4 rounded-2xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
+                                <div class="text-blue-500 font-bold text-xl">02</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800">หาพิกัดภาพจากการแปลง</h4>
+                                    <p class="text-sm text-slate-500 leading-relaxed">ระบุพิกัดของจุดยอดจากรูปภาพที่ได้จากการแปลงทางเรขาคณิตบนระนาบพิกัดฉากได้</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4 p-4 rounded-2xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
+                                <div class="text-blue-500 font-bold text-xl">03</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800">ใช้เทคโนโลยีสร้างภาพจำลอง</h4>
+                                    <p class="text-sm text-slate-500 leading-relaxed">ใช้โปรแกรมจำลองเพื่อตรวจสอบความสัมพันธ์ระหว่างรูปต้นแบบและภาพที่ได้จากการแปลง</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4 p-4 rounded-2xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
+                                <div class="text-blue-500 font-bold text-xl">04</div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800">ประยุกต์ใช้แก้ปัญหา</h4>
+                                    <p class="text-sm text-slate-500 leading-relaxed">นำความรู้เรื่องการแปลงไปใช้ในการแก้ปัญหาโจทย์ในรูปแบบกิจกรรมและเกมได้อย่างสนุกสนาน</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid lg:grid-cols-2 gap-6">
+                        <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-200">
+                            <h3 class="text-xl font-bold mb-4">💡 คำแนะนำการใช้งาน</h3>
+                            <p class="text-slate-600 text-sm leading-relaxed mb-4">แอปพลิเคชันนี้ออกแบบมาเพื่อการเรียนรู้ในชั้นเรียน ข้อมูลคะแนนจะแสดงผลในเซสชันปัจจุบันเท่านั้น</p>
+                            <div class="flex gap-2">
+                                <button onclick="nav('exercises')" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">ทำแบบฝึกหัดรายบท</button>
+                                <button onclick="nav('quiz')" class="bg-slate-100 text-slate-600 px-4 py-2 rounded-xl text-sm font-bold">ทำแบบทดสอบรวม</button>
+                            </div>
+                        </div>
+                        <div class="bg-indigo-50 p-8 rounded-3xl border border-indigo-100">
+                            <h3 class="text-xl font-bold text-indigo-900 mb-2">บทเรียนทั้งหมด</h3>
+                            <div class="grid grid-cols-2 gap-2 text-xs font-bold uppercase tracking-wider text-indigo-400">
+                                <span class="bg-white p-2 rounded-lg text-center border border-indigo-100">1. การเลื่อนขนาน</span>
+                                <span class="bg-white p-2 rounded-lg text-center border border-indigo-100">2. การสะท้อน</span>
+                                <span class="bg-white p-2 rounded-lg text-center border border-indigo-100">3. การหมุน</span>
+                                <span class="bg-white p-2 rounded-lg text-center border border-indigo-100">4. การขยาย</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Simulator Pages -->
+                <section id="page-translation" class="page-content hidden space-y-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center text-3xl shadow-sm">➡️</div>
+                        <div>
+                            <h2 class="text-3xl font-bold">การเลื่อนขนาน (Translation)</h2>
+                            <p class="text-slate-500">การเคลื่อนจุดทุกจุดไปตามระยะทางและทิศทางที่กำหนด</p>
+                        </div>
+                    </div>
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200">
+                            <div class="bg-slate-900 text-blue-400 p-6 rounded-2xl mb-6 text-base shadow-inner text-center leading-relaxed">
+                                พิกัดจุดใหม่ = (พิกัด X เดิม + ระยะเลื่อนแนวนอน , พิกัด Y เดิม + ระยะเลื่อนแนวตั้ง)
+                            </div>
+                            <div class="space-y-8">
+                                <div>
+                                    <label class="flex justify-between font-bold text-sm mb-3 text-slate-600">เลื่อนแนวนอน (h): <span id="val-h" class="text-blue-600">0</span></label>
+                                    <input type="range" id="input-h" min="-10" max="10" value="0" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                                </div>
+                                <div>
+                                    <label class="flex justify-between font-bold text-sm mb-3 text-slate-600">เลื่อนแนวตั้ง (k): <span id="val-k" class="text-blue-600">0</span></label>
+                                    <input type="range" id="input-k" min="-10" max="10" value="0" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-3xl border border-slate-200 aspect-square overflow-hidden shadow-sm canvas-container relative">
+                            <canvas id="canvas-translation"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="page-reflection" class="page-content hidden space-y-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center text-3xl shadow-sm">↔️</div>
+                        <h2 class="text-3xl font-bold">การสะท้อน (Reflection)</h2>
+                    </div>
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200">
+                            <div class="space-y-4 mb-6">
+                                <label class="flex items-center p-4 bg-slate-50 rounded-2xl border-2 border-transparent hover:border-purple-200 cursor-pointer transition-all">
+                                    <input type="radio" name="ref-line" value="x" checked class="w-5 h-5 accent-purple-600">
+                                    <span class="ml-4 font-bold">สะท้อนข้ามแกน X</span>
+                                </label>
+                                <label class="flex items-center p-4 bg-slate-50 rounded-2xl border-2 border-transparent hover:border-purple-200 cursor-pointer transition-all">
+                                    <input type="radio" name="ref-line" value="y" class="w-5 h-5 accent-purple-600">
+                                    <span class="ml-4 font-bold">สะท้อนข้ามแกน Y</span>
+                                </label>
+                            </div>
+                            <div class="bg-purple-900 text-purple-200 p-6 rounded-2xl text-sm leading-relaxed shadow-inner">
+                                สะท้อนแกน X: (x, y) ➡️ (x, -y)<br>
+                                สะท้อนแกน Y: (x, y) ➡️ (-x, y)
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-3xl border border-slate-200 aspect-square overflow-hidden shadow-sm canvas-container relative">
+                            <canvas id="canvas-reflection"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="page-rotation" class="page-content hidden space-y-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-orange-100 rounded-2xl flex items-center justify-center text-3xl shadow-sm">🔄</div>
+                        <h2 class="text-3xl font-bold">การหมุน (Rotation)</h2>
+                    </div>
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200">
+                            <label class="flex justify-between font-bold text-sm mb-3">มุมการหมุน: <span id="val-angle" class="text-orange-600">90</span>°</label>
+                            <input type="range" id="input-angle" min="0" max="360" step="90" value="90" class="w-full mb-6 accent-orange-600">
+                            <div class="bg-orange-900 text-orange-200 p-6 rounded-2xl text-sm shadow-inner">
+                                หมุน 90° ทวนเข็ม: (x, y) ➡️ (-y, x)<br>
+                                หมุน 180°: (x, y) ➡️ (-x, -y)
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-3xl border border-slate-200 aspect-square overflow-hidden shadow-sm canvas-container relative">
+                            <canvas id="canvas-rotation"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="page-dilation" class="page-content hidden space-y-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-emerald-100 rounded-2xl flex items-center justify-center text-3xl shadow-sm">🔍</div>
+                        <div>
+                            <h2 class="text-3xl font-bold">การขยาย (Dilation)</h2>
+                            <p class="text-slate-500">การเปลี่ยนขนาดของรูปเรขาคณิตด้วยตัวคูณมาตราส่วน (Scale Factor)</p>
+                        </div>
+                    </div>
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200">
+                            <div class="mb-6">
+                                <label class="flex justify-between font-bold text-sm mb-3 text-slate-600">ตัวคูณมาตราส่วน (k): <span id="val-k-dilation" class="text-emerald-600">1.5</span></label>
+                                <input type="range" id="input-k-dilation" min="0.5" max="3" step="0.5" value="1.5" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600">
+                            </div>
+                            <div class="bg-emerald-900 text-emerald-200 p-6 rounded-2xl text-sm leading-relaxed shadow-inner space-y-3">
+                                <p class="font-bold border-b border-emerald-800 pb-2">💡 หลักการคำนวณ (เมื่อจุดศูนย์กลางคือ 0,0)</p>
+                                <p>พิกัดใหม่ทุกจุด = (พิกัดเดิม × k)</p>
+                                <div class="grid grid-cols-1 gap-2 text-xs">
+                                    <div class="flex items-start gap-2">
+                                        <span class="text-emerald-400">●</span>
+                                        <span><strong>ถ้า k > 1:</strong> รูปสามเหลี่ยมจะ <strong>ใหญ่ขึ้น</strong></span>
+                                    </div>
+                                    <div class="flex items-start gap-2">
+                                        <span class="text-emerald-400">●</span>
+                                        <span><strong>ถ้า 0 < k < 1:</strong> รูปสามเหลี่ยมจะ <strong>เล็กลง</strong></span>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-emerald-400 mt-2">นักเรียนจะสังเกตเห็นว่ารูปต้นแบบและรูปที่ได้จากการขยายมี "รูปร่างเหมือนเดิม" แต่ขนาดพื้นที่เปลี่ยนแปลงไปตามกำลังสองของ k ครับ</p>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-3xl border border-slate-200 aspect-square overflow-hidden shadow-sm canvas-container relative">
+                            <canvas id="canvas-dilation"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Page: Exercises -->
+                <section id="page-exercises" class="page-content hidden space-y-6">
+                    <div id="exercise-menu" class="grid md:grid-cols-2 gap-4">
+                        <button onclick="startExercise('translation')" class="p-8 bg-white border-2 border-slate-100 rounded-3xl hover:border-blue-500 text-left font-bold transition-all">เลื่อนขนาน ➡️</button>
+                        <button onclick="startExercise('reflection')" class="p-8 bg-white border-2 border-slate-100 rounded-3xl hover:border-purple-500 text-left font-bold transition-all">สะท้อน ↔️</button>
+                        <button onclick="startExercise('rotation')" class="p-8 bg-white border-2 border-slate-100 rounded-3xl hover:border-orange-500 text-left font-bold transition-all">หมุน 🔄</button>
+                        <button onclick="startExercise('dilation')" class="p-8 bg-white border-2 border-slate-100 rounded-3xl hover:border-emerald-500 text-left font-bold transition-all">ขยาย 🔍</button>
+                    </div>
+                    <div id="exercise-active" class="hidden bg-white p-8 rounded-3xl border space-y-6">
+                        <div class="flex justify-between items-center">
+                             <h3 id="ex-chapter-title" class="font-bold text-blue-600 uppercase tracking-widest text-sm">บทเรียน</h3>
+                             <span id="ex-progress-text" class="text-slate-400 font-bold">1/10</span>
+                        </div>
+                        <div id="ex-question-container" class="space-y-6">
+                            <h4 id="ex-question-text" class="text-xl font-bold">คำถาม...</h4>
+                            <div id="ex-options" class="grid gap-3"></div>
+                            <div id="ex-feedback" class="p-4 rounded-xl hidden font-bold"></div>
+                        </div>
+                    </div>
+                    <div id="exercise-result" class="hidden bg-white p-12 rounded-3xl border text-center space-y-6">
+                        <div class="text-6xl">🏆</div>
+                        <h2 class="text-2xl font-bold">ทำเสร็จแล้ว!</h2>
+                        <div class="text-6xl font-black text-blue-600"><span id="ex-final-score">0</span>/10</div>
+                        <button onclick="resetExerciseUI()" class="px-8 py-3 bg-slate-800 text-white rounded-xl font-bold">กลับเมนูแบบฝึกหัด</button>
+                    </div>
+                </section>
+
+                <!-- Page: Quiz -->
+                <section id="page-quiz" class="page-content hidden space-y-6">
+                    <div id="quiz-menu" class="bg-white p-12 rounded-3xl text-center border shadow-sm">
+                        <div class="text-6xl mb-6">🎯</div>
+                        <h2 class="text-2xl font-bold mb-4">แบบทดสอบรวมทุกบทเรียน</h2>
+                        <p class="text-slate-500 mb-8">สุ่มโจทย์ 10 ข้อจากทุกเนื้อหา</p>
+                        <div class="flex justify-center gap-4">
+                            <button onclick="startQuiz('Pre-test')" class="px-8 py-4 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 transition-all">เริ่มทำ Pre-test</button>
+                            <button onclick="startQuiz('Post-test')" class="px-8 py-4 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-indigo-700 transition-all">เริ่มทำ Post-test</button>
+                        </div>
+                    </div>
+                    <div id="quiz-active" class="hidden bg-white p-10 rounded-3xl border shadow-sm max-w-2xl mx-auto space-y-8">
+                        <div class="flex justify-between items-center border-b pb-4">
+                            <span id="quiz-title-display" class="font-black text-blue-600 uppercase">QUIZ</span>
+                            <span id="quiz-progress" class="font-bold text-slate-400">1/10</span>
+                        </div>
+                        <div id="quiz-question-container" class="space-y-6">
+                            <h3 id="question-text" class="text-xl font-bold leading-relaxed">กำลังโหลดโจทย์...</h3>
+                            <div id="options-container" class="grid gap-3"></div>
+                        </div>
+                    </div>
+                    <div id="quiz-result" class="hidden bg-white p-12 rounded-3xl border text-center shadow-sm max-w-md mx-auto space-y-6">
+                        <div class="text-6xl">🎉</div>
+                        <h2 class="text-2xl font-bold">สรุปผลคะแนน</h2>
+                        <div class="text-7xl font-black text-blue-600"><span id="result-score">0</span>/10</div>
+                        <button onclick="resetQuizUI()" class="w-full py-4 bg-slate-800 text-white rounded-2xl font-bold">กลับไปหน้าเมนู</button>
+                    </div>
+                </section>
+
+                <!-- Page: Game -->
+                <section id="page-game" class="page-content hidden space-y-6">
+                    <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                        <div>
+                            <h2 class="text-3xl font-bold">เกมล่าพิกัดวิเศษ 🗺️</h2>
+                            <p class="text-slate-500">ช่วยเหล่านักเดินทางให้ไปถึงเป้าหมายด้วยเวทมนตร์เรขาคณิต!</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <div class="bg-blue-600 text-white px-6 py-3 rounded-2xl font-black shadow-lg">
+                                คะแนน: <span id="game-score">0</span>
+                            </div>
+                            <div class="bg-amber-500 text-white px-6 py-3 rounded-2xl font-black shadow-lg">
+                                คอมโบ: <span id="game-streak">0</span> 🔥
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-1 space-y-4">
+                            <div class="bg-white p-8 rounded-[2.5rem] border-2 border-blue-100 shadow-sm relative overflow-hidden">
+                                <div class="absolute top-0 right-0 p-4 opacity-10 text-4xl">📜</div>
+                                <p class="text-xs font-black text-blue-500 uppercase tracking-widest mb-2">คำสั่งภารกิจ</p>
+                                <div id="game-quest-text" class="text-xl font-bold text-slate-700 leading-snug">
+                                    กดปุ่ม "เริ่มผจญภัย" เพื่อรับภารกิจแรกของคุณ!
+                                </div>
+                                <div id="game-level-indicator" class="mt-4 text-xs font-bold text-slate-400">
+                                    ระดับความยาก: <span id="game-level-text">เริ่มต้น</span>
+                                </div>
+                            </div>
+                            
+                            <button id="game-start-btn" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-5 rounded-[2rem] font-black text-xl hover:shadow-2xl transition-all active:scale-95 flex items-center justify-center gap-3">
+                                <span>เริ่มผจญภัย</span> 🚀
+                            </button>
+
+                            <div class="bg-amber-50 p-6 rounded-3xl border border-amber-100 text-xs text-amber-800 leading-relaxed">
+                                💡 เคล็ดลับ: X คือแนวนอน (ซ้าย-ขวา) และ Y คือแนวตั้ง (บน-ล่าง) คลิกให้ตรงจุดเป้าหมายนะ!
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-2 bg-white rounded-[2.5rem] border-4 border-slate-100 aspect-square overflow-hidden shadow-2xl canvas-container relative group">
+                            <canvas id="canvas-game"></canvas>
+                            <div id="game-hint" class="absolute bottom-6 left-6 right-6 bg-white/80 backdrop-blur-md p-4 rounded-2xl border-2 border-blue-200 text-center font-bold text-blue-700 text-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                                🖱️ คลิกที่พิกัดบนตารางเพื่อตอบ!
+                            </div>
+                            <div id="game-fx-container" class="absolute inset-0 pointer-events-none"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Page: Dashboard -->
+                <section id="page-dashboard" class="page-content hidden space-y-8">
+                    <h2 class="text-3xl font-bold">สรุปผลปัจจุบัน</h2>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200 text-center">
+                            <p class="text-slate-400 text-xs font-bold uppercase mb-2">คะแนนสะสมรวม</p>
+                            <p id="dash-total" class="text-5xl font-black text-blue-600">0</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200 text-center">
+                            <p class="text-slate-400 text-xs font-bold uppercase mb-2">กิจกรรมที่สำเร็จ</p>
+                            <p id="dash-complete" class="text-5xl font-black text-emerald-600">0</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+                         <div id="history-list" class="divide-y divide-slate-100 min-h-[100px]">
+                              <p class="p-10 text-center text-slate-400 italic">ยังไม่มีประวัติกิจกรรมในรอบนี้</p>
+                         </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-8 py-4 rounded-2xl shadow-2xl opacity-0 pointer-events-none transition-all duration-300 z-[2000] font-bold"></div>
+
+    <script>
+        // --- DATA ---
+        let currentUser = { name: "ผู้เยี่ยมชม", score: 0, completed: 0, history: [] };
+        let gameActive = false;
+        let currentQuest = null;
+        let gameScore = 0;
+        let gameStreak = 0;
+
+        const exerciseBank = {
+            translation: [
+                { q: "จุด P(3, 4) เลื่อนขนานไปทางขวา 5 หน่วย และลงล่าง 3 หน่วย พิกัดใหม่คืออะไร?", opts: ["(8, 1)", "(-2, 7)", "(8, 7)", "(3, 1)"], a: 0 },
+                { q: "ถ้าเลื่อนพิกัด (0, 0) ไปยัง (-4, 2) เวกเตอร์การเลื่อนคือข้อใด?", opts: ["(-4, 2)", "(4, -2)", "(-4, -2)", "(4, 2)"], a: 0 },
+                { q: "พิกัด (5, -1) เลื่อนด้วยเวกเตอร์ (2, 2) จะได้พิกัดใด?", opts: ["(7, 1)", "(3, -3)", "(7, 3)", "(3, 1)"], a: 0 },
+                { q: "หุ่นยนต์ตัวหนึ่งอยู่ที่ (1, 1) เดินไปทางซ้าย 4 หน่วย แล้วเดินขึ้นบน 3 หน่วย พิกัดใหม่คือ?", opts: ["(-3, 4)", "(5, 4)", "(-3, -2)", "(5, -2)"], a: 0 },
+                { q: "ถ้าภาพพิกัดคือ (4, 4) และเวกเตอร์เลื่อนคือ (1, 1) แล้วจุดต้นแบบคืออะไร?", opts: ["(3, 3)", "(5, 5)", "(4, 4)", "(0, 0)"], a: 0 }
+            ],
+            reflection: [
+                { q: "สะท้อนจุด (5, 2) ข้ามแกน X จะได้พิกัดใด?", opts: ["(5, -2)", "(-5, 2)", "(-5, -2)", "(2, 5)"], a: 0 },
+                { q: "สะท้อนจุด (-3, 4) ข้ามแกน Y จะได้พิกัดใด?", opts: ["(3, 4)", "(-3, -4)", "(3, -4)", "(4, -3)"], a: 0 },
+                { q: "สะท้อนจุด (-2, -2) ข้ามแกน Y จะได้จุดใด?", opts: ["(2, -2)", "(-2, 2)", "(2, 2)", "(-2, -2)"], a: 0 },
+                { q: "ถ้าสะท้อนจุด (1, 1) แล้วได้ (-1, 1) แสดงว่าสะท้อนข้ามแกนใด?", opts: ["แกน Y", "แกน X", "จุดกำเนิด", "เส้นตรง y=x"], a: 0 },
+                { q: "สะท้อนจุด (7, 0) ข้ามแกน X จะได้จุดใด?", opts: ["(7, 0)", "(-7, 0)", "(0, 7)", "(0, -7)"], a: 0 }
+            ],
+            rotation: [
+                { q: "หมุนจุด (1, 0) ทวนเข็มนาฬิกา 90 องศา จะได้จุดใด?", opts: ["(0, 1)", "(0, -1)", "(-1, 0)", "(1, 1)"], a: 0 },
+                { q: "หมุนจุด (3, 3) รอบจุดกำเนิด 180 องศา จะได้จุดใด?", opts: ["(-3, -3)", "(-3, 3)", "(3, -3)", "(0, 0)"], a: 0 },
+                { q: "พิกัดเปลี่ยนจาก (x, y) เป็น (-x, -y) คือการหมุนกี่องศา?", opts: ["180 องศา", "90 องศา", "270 องศา", "360 องศา"], a: 0 },
+                { q: "หมุนจุด (-2, 0) ทวนเข็ม 90 องศา จะได้จุดใด?", opts: ["(0, -2)", "(0, 2)", "(2, 0)", "(-2, 2)"], a: 0 },
+                { q: "หมุนจุด (4, -2) ทวนเข็ม 180 องศา จะได้จุดใด?", opts: ["(-4, 2)", "(4, 2)", "(-4, -2)", "(2, 4)"], a: 0 }
+            ],
+            dilation: [
+                { q: "ขยายจุด (2, 2) ด้วยตัวคูณ k = 2 จะได้พิกัดใหม่คืออะไร?", opts: ["(4, 4)", "(2, 2)", "(0, 0)", "(6, 6)"], a: 0 },
+                { q: "ถ้าพิกัดเปลี่ยนจาก (1, 3) เป็น (4, 12) แสดงว่าค่า k คือเท่าใด?", opts: ["k = 4", "k = 3", "k = 12", "k = 1"], a: 0 },
+                { q: "ย่อจุด (10, 20) ด้วย k = 0.1 จะได้จุดใด?", opts: ["(1, 2)", "(100, 200)", "(9, 19)", "(1.1, 2.1)"], a: 0 },
+                { q: "ขยายพิกัด (-2, 4) ด้วย k = 3 จะได้จุดใด?", opts: ["(-6, 12)", "(6, -12)", "(1, 7)", "(-5, 1)"], a: 0 },
+                { q: "ย่อจุด (-8, -4) ด้วย k = 0.25 จะได้จุดใด?", opts: ["(-2, -1)", "(-4, -2)", "(-32, -16)", "(2, 1)"], a: 0 }
+            ]
+        };
+
+        const quizBank = [...exerciseBank.translation, ...exerciseBank.reflection, ...exerciseBank.rotation, ...exerciseBank.dilation];
+        let activeEx = { chapter: '', currentIdx: 0, score: 0, questions: [] };
+        let activeQuiz = { type: '', currentIdx: 0, score: 0, questions: [] };
+
+        // --- CORE FUNCTIONS ---
+        window.nav = (pageId) => {
+            document.querySelectorAll('.page-content').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`page-${pageId}`);
+            if (target) target.classList.remove('hidden');
+            
+            document.querySelectorAll('.sidebar-item').forEach(i => {
+                i.classList.toggle('active', i.dataset.page === pageId);
+            });
+            
+            if (['translation', 'reflection', 'rotation', 'dilation'].includes(pageId)) initSim(pageId);
+            if (pageId === 'game') initGameCanvas();
+            if (pageId === 'dashboard') updateDashboard();
+            if (window.innerWidth < 1024) toggleSidebar();
+        };
+
+        window.toggleSidebar = () => {
+            document.getElementById('sidebar').classList.toggle('hidden');
+        };
+
+        function showToast(m) {
+            const t = document.getElementById('toast');
+            t.innerText = m; t.classList.remove('opacity-0', 'translate-y-10'); t.classList.add('opacity-100');
+            setTimeout(() => { t.classList.add('opacity-0', 'translate-y-10'); t.classList.remove('opacity-100'); }, 3000);
+        }
+
+        // --- EXERCISE SYSTEM ---
+        window.startExercise = (chapter) => {
+            activeEx.chapter = chapter;
+            activeEx.currentIdx = 0;
+            activeEx.score = 0;
+            activeEx.questions = [...exerciseBank[chapter]].sort(() => Math.random() - 0.5);
+            
+            document.getElementById('exercise-menu').classList.add('hidden');
+            document.getElementById('exercise-result').classList.add('hidden');
+            document.getElementById('exercise-active').classList.remove('hidden');
+            
+            const titles = { translation: 'การเลื่อนขนาน', reflection: 'การสะท้อน', rotation: 'การหมุน', dilation: 'การขยาย' };
+            document.getElementById('ex-chapter-title').innerText = titles[chapter];
+            renderExercise();
+        };
+
+        function renderExercise() {
+            const q = activeEx.questions[activeEx.currentIdx];
+            document.getElementById('ex-progress-text').innerText = `${activeEx.currentIdx + 1}/${activeEx.questions.length}`;
+            document.getElementById('ex-question-text').innerText = q.q;
+            
+            const container = document.getElementById('ex-options');
+            container.innerHTML = '';
+            document.getElementById('ex-feedback').classList.add('hidden');
+            
+            q.opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "ex-btn-opt w-full text-left p-5 border-2 border-slate-100 rounded-2xl font-bold transition-all hover:border-blue-500 bg-white";
+                btn.innerText = opt;
+                btn.onclick = () => handleExAnswer(idx, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleExAnswer(idx, btn) {
+            const q = activeEx.questions[activeEx.currentIdx];
+            const feedback = document.getElementById('ex-feedback');
+            const btns = document.querySelectorAll('.ex-btn-opt');
+            
+            btns.forEach(b => b.disabled = true);
+            
+            if (idx === q.a) {
+                activeEx.score++;
+                btn.classList.replace('border-slate-100', 'border-emerald-500');
+                btn.classList.add('bg-emerald-50');
+                feedback.innerText = "ถูกต้อง! เก่งมาก ✨";
+                feedback.className = "p-4 rounded-xl bg-emerald-50 text-emerald-700 font-bold block";
+            } else {
+                btn.classList.replace('border-slate-100', 'border-red-500');
+                btn.classList.add('bg-red-50');
+                btns[q.a].classList.replace('border-slate-100', 'border-emerald-500');
+                feedback.innerText = `ผิดจ้า คำตอบคือ ${q.opts[q.a]}`;
+                feedback.className = "p-4 rounded-xl bg-red-50 text-red-700 font-bold block";
+            }
+            
+            setTimeout(() => {
+                activeEx.currentIdx++;
+                if (activeEx.currentIdx < activeEx.questions.length) renderExercise();
+                else finishExercise();
+            }, 1500);
+        }
+
+        function finishExercise() {
+            document.getElementById('exercise-active').classList.add('hidden');
+            document.getElementById('exercise-result').classList.remove('hidden');
+            document.getElementById('ex-final-score').innerText = activeEx.score;
+            
+            currentUser.score += activeEx.score;
+            currentUser.completed++;
+            currentUser.history.unshift({ type: `ฝึกหัด: ${activeEx.chapter}`, score: activeEx.score, total: activeEx.questions.length, date: new Date().toLocaleTimeString('th-TH') });
+        }
+
+        window.resetExerciseUI = () => {
+            document.getElementById('exercise-result').classList.add('hidden');
+            document.getElementById('exercise-menu').classList.remove('hidden');
+        };
+
+        // --- QUIZ SYSTEM ---
+        window.startQuiz = (type) => {
+            activeQuiz.type = type;
+            activeQuiz.currentIdx = 0;
+            activeQuiz.score = 0;
+            activeQuiz.questions = [...quizBank].sort(() => Math.random() - 0.5).slice(0, 10);
+            
+            document.getElementById('quiz-menu').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-active').classList.remove('hidden');
+            document.getElementById('quiz-title-display').innerText = type;
+            renderQuiz();
+        };
+
+        function renderQuiz() {
+            const q = activeQuiz.questions[activeQuiz.currentIdx];
+            document.getElementById('quiz-progress').innerText = `${activeQuiz.currentIdx + 1}/10`;
+            document.getElementById('question-text').innerText = q.q;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-5 border-2 border-slate-100 rounded-2xl font-bold transition-all hover:border-blue-500 bg-white active:scale-95";
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    if (idx === q.a) activeQuiz.score++;
+                    activeQuiz.currentIdx++;
+                    if (activeQuiz.currentIdx < 10) renderQuiz();
+                    else finishQuiz();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function finishQuiz() {
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+            document.getElementById('result-score').innerText = activeQuiz.score;
+            
+            currentUser.score += activeQuiz.score;
+            currentUser.completed++;
+            currentUser.history.unshift({ type: `สอบ: ${activeQuiz.type}`, score: activeQuiz.score, total: 10, date: new Date().toLocaleTimeString('th-TH') });
+        }
+
+        window.resetQuizUI = () => {
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-menu').classList.remove('hidden');
+        };
+
+        // --- LOGIN & START ---
+        document.getElementById('start-btn').onclick = () => {
+            const name = document.getElementById('username-input').value.trim();
+            if (!name) return showToast("กรุณาใส่ชื่อของคุณนะ!");
+            currentUser.name = name;
+            document.getElementById('display-name').innerText = name;
+            document.getElementById('user-avatar').innerText = name.charAt(0).toUpperCase();
+            document.getElementById('login-screen').classList.add('hidden');
+        };
+
+        // --- SIMULATORS ---
+        function initSim(type) {
+            const canvas = document.getElementById(`canvas-${type}`);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const container = canvas.parentElement;
+            
+            const draw = () => {
+                const w = canvas.width = container.clientWidth;
+                const h = canvas.height = container.clientHeight;
+                const sc = 25; const midX = w/2; const midY = h/2;
+                ctx.clearRect(0,0,w,h);
+                
+                // Draw Grid
+                ctx.strokeStyle = '#f1f5f9';
+                for(let i=-15; i<=15; i++) {
+                    ctx.beginPath(); ctx.moveTo(midX+i*sc,0); ctx.lineTo(midX+i*sc,h); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0,midY+i*sc); ctx.lineTo(w,midY+i*sc); ctx.stroke();
+                }
+                ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(midX,0); ctx.lineTo(midX,h); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0,midY); ctx.lineTo(w,midY); ctx.stroke();
+                
+                // Define Shape (Triangle)
+                const originalShape = [ {x: 2, y: 2}, {x: 5, y: 2}, {x: 3.5, y: 5} ];
+                const toScreen = (p) => ({ sx: midX + p.x * sc, sy: midY - p.y * sc });
+
+                // Draw Original Triangle
+                ctx.fillStyle = 'rgba(59, 130, 246, 0.2)';
+                ctx.strokeStyle = '#3b82f6';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                originalShape.forEach((p, idx) => {
+                    const { sx, sy } = toScreen(p);
+                    if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+                });
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Transformation Logic
+                let trShape = [];
+                if(type === 'translation') {
+                    const hVal = parseInt(document.getElementById('input-h').value);
+                    const kVal = parseInt(document.getElementById('input-k').value);
+                    trShape = originalShape.map(p => ({ x: p.x + hVal, y: p.y + kVal }));
+                    document.getElementById('val-h').innerText = hVal;
+                    document.getElementById('val-k').innerText = kVal;
+                } else if(type === 'reflection') {
+                    const mode = document.querySelector('input[name="ref-line"]:checked').value;
+                    trShape = originalShape.map(p => mode === 'x' ? {x: p.x, y: -p.y} : {x: -p.x, y: p.y});
+                } else if(type === 'rotation') {
+                    const angle = parseInt(document.getElementById('input-angle').value);
+                    document.getElementById('val-angle').innerText = angle;
+                    const rad = angle * Math.PI / 180;
+                    trShape = originalShape.map(p => ({
+                        x: Math.round(p.x * Math.cos(rad) - p.y * Math.sin(rad)),
+                        y: Math.round(p.x * Math.sin(rad) + p.y * Math.cos(rad))
+                    }));
+                } else if(type === 'dilation') {
+                    const k = parseFloat(document.getElementById('input-k-dilation').value);
+                    trShape = originalShape.map(p => ({ x: p.x * k, y: p.y * k }));
+                    document.getElementById('val-k-dilation').innerText = k;
+                }
+                
+                // Draw Transformed Triangle
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
+                ctx.strokeStyle = '#ef4444';
+                ctx.setLineDash([5, 3]);
+                ctx.beginPath();
+                trShape.forEach((p, idx) => {
+                    const { sx, sy } = toScreen(p);
+                    if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+                });
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Draw Labels
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#1e40af';
+                ctx.font = "bold 10px Sarabun";
+                trShape.forEach((p, idx) => {
+                    const { sx, sy } = toScreen(p);
+                    ctx.fillText(`P${idx+1}'(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`, sx + 5, sy - 5);
+                });
+            };
+            
+            const ins = container.parentElement.querySelectorAll('input');
+            ins.forEach(i => i.oninput = draw);
+            window.addEventListener('resize', draw);
+            draw();
+        }
+
+        // --- GAME LOGIC ---
+        function initGameCanvas() {
+            const canvas = document.getElementById('canvas-game');
+            if(!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const container = canvas.parentElement;
+
+            const draw = () => {
+                const w = canvas.width = container.clientWidth;
+                const h = canvas.height = container.clientHeight;
+                const scale = w / 22;
+                const midX = w / 2;
+                const midY = h / 2;
+                ctx.clearRect(0,0,w,h);
+                ctx.strokeStyle = '#f1f5f9';
+                for(let i = -10; i <= 10; i++) {
+                    ctx.beginPath(); ctx.moveTo(midX + i*scale, 0); ctx.lineTo(midX + i*scale, h); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, midY + i*scale); ctx.lineTo(w, midY + i*scale); ctx.stroke();
+                }
+                ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(midX, 0); ctx.lineTo(midX, h); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+
+                if(currentQuest) {
+                    const sX = midX + currentQuest.origin.x * scale;
+                    const sY = midY - currentQuest.origin.y * scale;
+                    ctx.font = `${scale * 0.8}px serif`;
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(currentQuest.emoji, sX, sY);
+                }
+            };
+
+            const spawnFx = (x, y, text, color) => {
+                const fx = document.createElement('div');
+                fx.className = 'float-text';
+                fx.innerText = text; fx.style.left = `${x}px`; fx.style.top = `${y}px`; fx.style.color = color;
+                document.getElementById('game-fx-container').appendChild(fx);
+                setTimeout(() => fx.remove(), 1000);
+            };
+
+            canvas.onclick = (e) => {
+                if(!gameActive || !currentQuest) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const scale = canvas.width / 22;
+                const midX = canvas.width / 2;
+                const midY = canvas.height / 2;
+                const cx = Math.round((x - midX) / scale);
+                const cy = Math.round((midY - y) / scale);
+
+                if(cx === currentQuest.target.x && cy === currentQuest.target.y) {
+                    gameScore += 10 + (gameStreak * 2);
+                    gameStreak++;
+                    document.getElementById('game-score').innerText = gameScore;
+                    document.getElementById('game-streak').innerText = gameStreak;
+                    spawnFx(x, y, `+${10 + (gameStreak * 2)} ✨`, '#10b981');
+                    canvas.classList.add('correct-anim');
+                    setTimeout(()=>canvas.classList.remove('correct-anim'), 500);
+                    generateQuest();
+                } else {
+                    gameStreak = 0;
+                    document.getElementById('game-streak').innerText = gameStreak;
+                    spawnFx(x, y, "พลาด! 💨", '#ef4444');
+                }
+            };
+
+            window.generateQuest = () => {
+                const ox = Math.floor(Math.random() * 9) - 4;
+                const oy = Math.floor(Math.random() * 9) - 4;
+                const types = ['translation', 'reflection', 'rotation'];
+                const type = types[Math.floor(Math.random() * types.length)];
+                const chars = [{e: '🚀', n: 'ยาน'}, {e: '🐱', n: 'แมว'}, {e: '🤖', n: 'บอท'}];
+                const char = chars[Math.floor(Math.random() * chars.length)];
+                
+                let target = {x: ox, y: oy};
+                let task = "";
+
+                if(type === 'translation') {
+                    const h = Math.floor(Math.random() * 7) - 3;
+                    const k = Math.floor(Math.random() * 7) - 3;
+                    target = {x: ox + h, y: oy + k};
+                    task = `พา ${char.n} ที่อยู่ (${ox}, ${oy}) เลื่อนขนานแนวนอน ${h} และแนวตั้ง ${k} เป้าหมายอยู่ที่พิกัดใด?`;
+                } else if(type === 'reflection') {
+                    const axis = Math.random() > 0.5 ? 'X' : 'Y';
+                    target = axis === 'X' ? {x: ox, y: -oy} : {x: -ox, y: oy};
+                    task = `สะท้อน ${char.n} ที่ (${ox}, ${oy}) ข้ามแกน ${axis}! ภาพใหม่จะอยู่ที่พิกัดใด?`;
+                } else {
+                    const angle = [90, 180][Math.floor(Math.random()*2)];
+                    const rad = angle * Math.PI / 180;
+                    target = { x: Math.round(ox * Math.cos(rad) - oy * Math.sin(rad)), y: Math.round(ox * Math.sin(rad) + oy * Math.cos(rad)) };
+                    task = `หมุนทวนเข็ม ${char.n} จากจุด (${ox}, ${oy}) ไป ${angle} องศา! พิกัดเป้าหมายคืออะไร?`;
+                }
+
+                currentQuest = { origin: {x: ox, y: oy}, target, text: task, emoji: char.e };
+                document.getElementById('game-quest-text').innerText = task;
+                draw();
+            };
+            window.addEventListener('resize', draw); draw();
+        }
+
+        document.getElementById('game-start-btn').onclick = () => {
+            gameActive = true;
+            generateQuest();
+            document.getElementById('game-start-btn').innerText = "สุ่มภารกิจใหม่ 🎲";
+        };
+
+        function updateDashboard() {
+            document.getElementById('dash-total').innerText = currentUser.score + gameScore;
+            document.getElementById('dash-complete').innerText = currentUser.completed;
+            const list = document.getElementById('history-list');
+            if(currentUser.history.length === 0) {
+                list.innerHTML = '<p class="p-10 text-center text-slate-400 italic">ยังไม่มีประวัติกิจกรรม</p>';
+                return;
+            }
+            list.innerHTML = currentUser.history.map(h => `
+                <div class="p-6 flex justify-between items-center hover:bg-slate-50">
+                    <div><p class="font-bold">${h.type}</p><p class="text-xs text-slate-400">${h.date}</p></div>
+                    <div class="text-right"><span class="text-xl font-black text-blue-600">${h.score}</span><span class="text-slate-400">/${h.total}</span></div>
+                </div>
+            `).join('');
+        }
+
+        window.onload = () => nav('home');
+    </script>
+</body>
+</html>
